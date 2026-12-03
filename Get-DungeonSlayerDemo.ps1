@@ -57,6 +57,11 @@ if ((Test-Path $old) -and -not (Test-Path $state)) { Copy-Item $old $state }
 $done = @()
 if (Test-Path $state) { $done = @(Get-Content $state) }
 $parts = @($manifest.parts)
+# An install made before this script kept its list: the game is whole (its pack is the right size), so only updates are owed.
+if ($done.Count -eq 0 -and (Test-Path $pck) -and ((Get-Item $pck).Length -eq [int64]$manifest.pck_size) -and (Test-Path (Join-Path $Dest "DungeonSlayerDemo.exe"))) {
+    $done = @($parts | Where-Object { $_.kind -ne "patch" } | ForEach-Object { $_.name })
+    Set-Content $state $done
+}
 $i = 0
 foreach ($p in $parts) {
     $i++

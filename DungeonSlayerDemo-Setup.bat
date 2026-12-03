@@ -10,7 +10,7 @@ exit /b
 # Needs Windows 10 or 11, about 26 GB free, and the code you were given.
 #   Right-click > Run with PowerShell, or run Get-DungeonSlayerDemo.bat
 $Code = "$env:DS_CODE"; $Dest = ""; $NoPause = ($env:DS_NOPAUSE -eq "1")
-$Base = "https://github.com/tritsystem/dungeon-slayer-demo/releases/download/demo-1"; if ($env:DS_BASE) { $Base = $env:DS_BASE }
+$Base = "https://github.com/tritsystem/dungeon-slayer-demo/releases/download/demo-1"; if ($env:DS_BASE) { $Base = $env:DS_BASE }; if ($env:DS_DEST) { $Dest = $env:DS_DEST }
 $ErrorActionPreference = "Stop"
 if ($Dest -eq "") { $Dest = Join-Path $env:DS_HERE "DungeonSlayerDemo" }
 New-Item -ItemType Directory -Force $Dest | Out-Null
@@ -66,6 +66,11 @@ if ((Test-Path $old) -and -not (Test-Path $state)) { Copy-Item $old $state }
 $done = @()
 if (Test-Path $state) { $done = @(Get-Content $state) }
 $parts = @($manifest.parts)
+# An install made before this script kept its list: the game is whole (its pack is the right size), so only updates are owed.
+if ($done.Count -eq 0 -and (Test-Path $pck) -and ((Get-Item $pck).Length -eq [int64]$manifest.pck_size) -and (Test-Path (Join-Path $Dest "DungeonSlayerDemo.exe"))) {
+    $done = @($parts | Where-Object { $_.kind -ne "patch" } | ForEach-Object { $_.name })
+    Set-Content $state $done
+}
 $i = 0
 foreach ($p in $parts) {
     $i++
