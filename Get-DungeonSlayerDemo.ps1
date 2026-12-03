@@ -51,7 +51,9 @@ function Unlock-Part([string]$Path, [IO.Stream]$OutStream) {
 }
 
 $pck = Join-Path $Dest $manifest.pck
-$state = Join-Path $Tmp "done.txt"
+$state = Join-Path $Dest "installed.txt"          # kept: running this again later fetches only what is new (updates)
+$old = Join-Path $Tmp "done.txt"
+if ((Test-Path $old) -and -not (Test-Path $state)) { Copy-Item $old $state }
 $done = @()
 if (Test-Path $state) { $done = @(Get-Content $state) }
 $parts = @($manifest.parts)
@@ -68,6 +70,13 @@ foreach ($p in $parts) {
         if ($got -ne $p.sha256) { throw "Part $($p.name) did not verify. Delete the _download folder and run again." }
         Expand-Archive -Path $zip -DestinationPath $Dest -Force
         Remove-Item $zip
+    } elseif ($p.kind -eq "patch") {
+        $pdir = Join-Path $Dest "patches"                 # an update: a small pack the game loads over its own at start
+        New-Item -ItemType Directory -Force $pdir | Out-Null
+        $target = Join-Path $pdir $p.file
+        $o = [IO.File]::Create($target)
+        try { $got = Unlock-Part $file $o } finally { $o.Close() }
+        if ($got -ne $p.sha256) { Remove-Item $target; throw "Update $($p.name) did not verify. Run again." }
     } else {
         $o = [IO.File]::Open($pck, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write)
         try {
@@ -85,5 +94,5 @@ foreach ($p in $parts) {
 if ((Get-Item $pck).Length -ne [int64]$manifest.pck_size) { throw "The game pack is the wrong size. Delete the DungeonSlayerDemo folder and run again." }
 Remove-Item $Tmp -Recurse -Force
 Write-Host ""
-Write-Host "Done. Start the game with:  $Dest\DungeonSlayerDemo.exe" -ForegroundColor Green
+Write-Host "Up to date. Start the game with:  $Dest\DungeonSlayerDemo.exe" -ForegroundColor Green
 if (-not $NoPause) { Read-Host "Press Enter to close" }

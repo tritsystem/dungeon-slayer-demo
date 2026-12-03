@@ -12,6 +12,10 @@ It downloads the game in parts, unlocks them, and leaves a `DungeonSlayerDemo` f
 
 Start the game with `DungeonSlayerDemo\DungeonSlayerDemo.exe`.
 
+## Updates
+
+Run `Get-DungeonSlayerDemo.bat` again with the same code. It fetches only what is new (a small update pack), not the whole game.
+
 ## Needs
 
 - Windows 10 or 11, 64-bit
